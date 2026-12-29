@@ -59,3 +59,11 @@ npm run dev
 | 3D 引擎 | Three.js r128 |
 | Web 框架 | Hono 4.x |
 | 部署平台 | Railway |
+
+## 工作台开发与验证
+
+首页可离线操作甲烷、水、氨三种示例。拖动模型或使用方向键旋转，按 Home 重置。选择教学示例只会填入提示，点击发送才请求模型。生成的教学网页可能自动发布到公网，请勿提交私密材料。
+
+根目录的 `index.html`、`public/studio.js`、`public/molecule.js` 和 `public/style.css` 由两个入口共用。`npm run dev` 和 `npm run build` 使用 `src/web/app.js` 对接 Hono 的 `/api/*` 接口。Makers 静态入口使用 `public/app.js`，保留独立会话和 `/chat`、`/history` 协议。
+
+执行 `node --test tests/*.test.mjs` 可检查流式响应的分块解析，无需配置密钥。
