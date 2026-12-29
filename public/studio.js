@@ -210,6 +210,7 @@ export function startStudio(service) {
     let done = false;
     let previewed = false;
     let error = '';
+    let publishError = '';
     try {
       const response = await service.chat([...messages, request], attached.map(({ name, ...data }) => data));
       await readEvents(response, (event, data) => {
@@ -220,26 +221,35 @@ export function startStudio(service) {
           status(toolNames[data.tool] || '正在处理', 'busy');
         } else if (event === 'tool_result') {
           const result = data.result;
-          if (result?.success === false) {
+          if (data.tool === 'deploy' && result?.success === false) {
+            publishError = result.error || '发布失败，请重试';
+          } else if (result?.success === false) {
             error = result.error || '操作失败，请重试';
           } else if (result?.success && data.tool === 'generate') {
             showPreview(result);
             previewed = true;
           } else if (result?.success && data.tool === 'deploy') {
+            publishError = '';
             share(result.url);
           }
         } else if (event === 'error') {
           error = data.message || '请求失败，请重试';
         } else if (event === 'done') {
           done = true;
-          if (data.url) share(data.url);
+          if (data.url) {
+            publishError = '';
+            share(data.url);
+          }
           if (data.title && previewed) get('result-title').textContent = data.title;
         }
       });
       if (error) throw new Error(error);
       if (!done) throw new Error('连接已中断，请重试');
+      if (publishError && !previewed) throw new Error(publishError);
       if (!reply.textContent) reply.textContent = previewed ? '模型已生成，可以查看预览。' : '没有收到文字回复，请补充建模需求。';
+      // Keep a completed model turn in context, without the publication warning.
       messages.push(request, { role: 'assistant', content: reply.textContent });
+      if (publishError) throw new Error(publishError);
       status('就绪');
     } catch (err) {
       const warning = document.createElement('p');
