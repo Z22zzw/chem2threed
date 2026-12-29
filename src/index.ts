@@ -2,7 +2,6 @@
 import 'dotenv/config';
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -14,23 +13,11 @@ import historyApi from './api/history.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// 兼容本地开发（src/web）和生产构建（dist/ 同级的 src/web）
-// tsup 打包后 dist/index.js 运行时，src/web 仍在项目根目录
-function findWebDir(): string {
-  const candidates = [
-    path.join(__dirname, 'web'),           // 开发模式：src/web
-    path.join(__dirname, '..', 'src', 'web'), // 生产模式：dist/../src/web
-    path.join(__dirname, '..', 'web'),     // 备选
-    path.join(process.cwd(), 'src', 'web'), // 工作目录
-    path.join(process.cwd(), 'web'),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(path.join(p, 'index.html'))) return p;
-  }
-  return candidates[0];
-}
-
-const webDir = findWebDir();
+// Dev and production share the static studio. Only the API adapter differs from Makers.
+const webDir = path.join(__dirname, 'web');
+const bundled = fs.existsSync(path.join(webDir, 'index.html'));
+const indexDir = bundled ? webDir : path.join(__dirname, '..');
+const assetDir = bundled ? webDir : path.join(indexDir, 'public');
 
 const app = new Hono();
 
@@ -47,17 +34,15 @@ app.get('/api/health', (c) => c.json({
   deployMethod: process.env.EDGEONE_DEPLOY_METHOD || 'auto',
 }));
 
-// 静态文件 - Web 控制台
-app.use('/style.css', serveStatic({ root: path.relative(process.cwd(), webDir) || '.' }));
-app.use('/app.js', serveStatic({ root: path.relative(process.cwd(), webDir) || '.' }));
-app.get('/', (c) => {
-  const htmlPath = path.join(webDir, 'index.html');
-  return c.body(
-    fs.readFileSync(htmlPath, 'utf-8'),
-    200,
-    { 'Content-Type': 'text/html; charset=utf-8' }
-  );
-});
+// Serve only the named browser assets, never the project root.
+for (const name of ['style.css', 'studio.js', 'molecule.js', 'app.js']) {
+  const file = path.join(name === 'app.js' ? webDir : assetDir, name);
+  const type = name.endsWith('.css') ? 'text/css' : 'text/javascript';
+  app.get('/' + name, async (c) => c.body(await fs.promises.readFile(file), 200, {
+    'Content-Type': type + '; charset=utf-8',
+  }));
+}
+app.get('/', async (c) => c.html(await fs.promises.readFile(path.join(indexDir, 'index.html'), 'utf-8')));
 
 // 404
 app.notFound((c) => c.json({ error: 'Not Found' }, 404));

@@ -1,91 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ChemScene Agent - 化学3D教学建模智能体</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ChemScene · 化学 3D 教学建模</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
-<div class="app">
-  <header class="header">
-    <div class="header-left">
-      <h1>ChemScene Agent</h1>
-      <span class="subtitle">化学3D教学建模智能体</span>
+  <header class="masthead">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M10 11 26 6l7 17-14 10L6 24Z M10 11l13 9 10 3m-10-3-4 13" stroke-width="3"/>
+        <circle cx="10" cy="11" r="5"/><circle cx="33" cy="23" r="4"/>
+        <circle cx="19" cy="33" r="3"/><circle cx="23" cy="20" r="5"/>
+      </svg>
+      ChemScene
     </div>
-    <div class="header-right">
-      <button id="btn-history" class="btn btn-ghost">历史记录</button>
-    </div>
+    <span class="tagline">化学 3D 教学建模</span>
+    <button id="btn-history">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7m8-10v5l3 2"/></svg>
+      历史记录
+    </button>
   </header>
 
-  <main class="main">
-    <div class="chat-panel">
-      <div class="messages" id="messages">
-        <div class="msg assistant">
-          <div class="msg-avatar">AI</div>
-          <div class="msg-content">
-            <p>你好！我是化学3D教学建模智能体。告诉我你想展示什么化学概念，我会帮你生成可交互的3D模型网页。</p>
-            <p class="hint">例如：<em>"甲烷的分子结构"、"乙烯的加成反应"、"氯化钠的晶体结构"</em></p>
+  <main id="studio">
+    <nav class="mobile-switch" aria-label="工作区">
+      <button id="show-model" aria-pressed="false">模型预览</button>
+      <button id="show-chat" aria-pressed="true">建模对话</button>
+    </nav>
+    <section id="stage" aria-label="模型预览">
+      <div id="specimen">
+        <div class="sample-header">
+          <div>
+            <h1 id="sample-title">甲烷 <span>CH₄</span></h1>
+            <p id="geometry">正四面体形　键角 109.5°</p>
+          </div>
+          <label class="sample-picker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>
+            示例模型
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <select aria-label="切换示例模型" id="sample">
+              <option value="CH4">甲烷 CH₄</option>
+              <option value="H2O">水 H₂O</option>
+              <option value="NH3">氨 NH₃</option>
+            </select>
+          </label>
+        </div>
+        <div class="viewport">
+          <canvas id="molecule" tabindex="0" aria-label="拖动或用方向键旋转分子，按 Home 复位"></canvas>
+        </div>
+        <div class="sample-footer">
+          <div id="legend"></div>
+          <div class="tools">
+            <button id="labels" title="元素标记" aria-label="元素标记" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 9 4l6 16M5 15h8m4-3c1-2 5-2 5 1v7m0-5c-7-1-7 7 0 4"/></svg>
+            </button>
+            <button id="reset" title="重置视角" aria-label="重置视角">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>
+            </button>
           </div>
         </div>
+        <p class="drag-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5l-2 6H9l-6-8q-1-4 5-1Z"/></svg>拖动旋转</p>
       </div>
+      <div id="preview" hidden>
+        <div class="result-header">
+          <h2 id="result-title">生成预览</h2>
+          <a id="preview-link" target="_blank" rel="noopener noreferrer">新窗口打开</a>
+          <button id="btn-fullscreen" aria-label="全屏预览" title="全屏预览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+        </div>
+        <iframe id="preview-frame" title="生成的 3D 教学模型" sandbox="allow-scripts" allowfullscreen></iframe>
+      </div>
+      <div id="deploy-result" hidden>
+        <span>公开链接</span>
+        <a id="deploy-url" target="_blank" rel="noopener noreferrer"></a>
+        <button id="btn-copy-url">复制链接</button>
+      </div>
+    </section>
 
-      <div class="attachments" id="attachments"></div>
-
-      <div class="input-area">
-        <div class="input-row">
-          <button class="btn-icon" id="btn-upload" title="上传文件">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+    <section id="desk" aria-label="建模对话">
+      <div id="welcome">
+        <h2>想演示什么？</h2>
+        <p>描述化学概念，生成可交互的 3D 教学模型。</p>
+        <div class="examples">
+          <button id="molecule-example">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 11v6m-3 5-7 7m13-7 7 7m-10-5v7"/><circle cx="20" cy="7" r="3"/><circle cx="20" cy="20" r="5"/><circle cx="8" cy="31" r="3"/><circle cx="32" cy="31" r="3"/><circle cx="20" cy="34" r="2"/></svg>
+            <span>分子结构<small id="model-prompt">观察甲烷的正四面体构型</small></span>
+          </button>
+          <button data-prompt="演示乙烯与溴的加成反应，分步展示化学键的变化。">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 5h12m-9 0v11L7 31q-2 4 3 4h20q5 0 3-4L23 16V5M13 23c6-4 7 4 14 0"/><circle cx="18" cy="28" r="1.3"/><circle cx="24" cy="30" r="1"/></svg>
+            <span>化学反应<small>分步演示乙烯的加成反应</small></span>
+          </button>
+          <button data-prompt="搭建氯化钠晶胞，用两种颜色区分钠离子和氯离子，展示它们的排列。">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 4 14 8v16l-14 8-14-8V12zM6 12l14 8 14-8m-14 8v16"/><path d="m6 28 14-8 14 8M20 4v16" stroke-dasharray="2 3"/><circle cx="20" cy="20" r="3"/><circle cx="6" cy="12" r="2"/><circle cx="34" cy="28" r="2"/></svg>
+            <span>晶体结构<small>查看氯化钠晶胞的离子排列</small></span>
+          </button>
+        </div>
+      </div>
+      <div id="messages" role="log" aria-label="对话记录" hidden></div>
+      <form id="composer">
+        <div id="attachments"></div>
+        <textarea id="input" aria-label="建模需求" placeholder="输入化学概念或教学要求…" rows="2"></textarea>
+        <div class="compose-actions">
+          <button type="button" id="btn-upload" title="添加文件">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-9 9a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l9-9"/></svg>
+            添加文件
           </button>
           <input type="file" id="file-input" hidden multiple accept=".txt,.md,.json,.pdf,.docx,.csv,.png,.jpg,.jpeg,.gif,.bmp,.webp">
-          <textarea id="input" placeholder="描述你想建模的化学概念..." rows="1"></textarea>
-          <button class="btn btn-primary" id="btn-send">发送</button>
+          <button id="btn-send" disabled>发送<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
         </div>
-      </div>
-    </div>
-
-    <div class="side-panel" id="side-panel">
-      <div class="side-placeholder" id="side-placeholder">
-        <div class="placeholder-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        </div>
-        <p>生成的3D模型将在此预览</p>
-        <p class="hint">或点击部署后的访问链接在浏览器全屏查看</p>
-      </div>
-      <div class="preview-container" id="preview-container" style="display:none;">
-        <iframe id="preview-frame" frameborder="0"></iframe>
-        <div class="preview-actions">
-          <a id="preview-link" href="#" target="_blank" class="btn btn-ghost btn-sm">新窗口打开</a>
-          <button id="btn-fullscreen" class="btn btn-ghost btn-sm">全屏</button>
-        </div>
-      </div>
-      <div class="deploy-result" id="deploy-result" style="display:none;">
-        <div class="result-card">
-          <h3>部署完成</h3>
-          <p>3D模型已部署到公网，可在课堂直接打开：</p>
-          <a id="deploy-url" href="#" target="_blank" class="deploy-link"></a>
-          <button class="btn btn-primary btn-sm" id="btn-copy-url">复制链接</button>
-        </div>
-      </div>
-    </div>
+      </form>
+      <div class="status-line"><span role="status" id="status">就绪</span><span class="shortcut">Shift + Enter 换行</span></div>
+    </section>
   </main>
 
-  <div class="status-bar" id="status-bar">
-    <span class="status-dot" id="status-dot"></span>
-    <span id="status-text">就绪</span>
-  </div>
-</div>
-
-<div class="modal" id="history-modal" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h2>历史记录</h2>
-      <button class="btn-icon" id="btn-close-history">&times;</button>
-    </div>
-    <div class="modal-body" id="history-list"></div>
-  </div>
-</div>
-
-<script src="/app.js"></script>
+  <dialog id="history-modal" aria-labelledby="history-title">
+    <header><h2 id="history-title">历史记录</h2><button id="btn-close-history" aria-label="关闭历史记录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <div id="history-list" aria-live="polite"></div>
+  </dialog>
 </body>
 </html>

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsup src/index.ts --format esm --dts --no-shims && node -e \"require('fs').cpSync('src/web','dist/web',{recursive:true});require('fs').cpSync('src/templates','dist/templates',{recursive:true})\"",
+    "build": "tsup src/index.ts --format esm --dts --no-shims && node scripts/build-web.mjs",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit"
   },
